@@ -1,0 +1,5 @@
+fastapi==0.168.2
+uvicorn==0.58.0
+jsonschema==4.26.0
+jsonpatch==1.49
+psycopg[binary]==3.3.10

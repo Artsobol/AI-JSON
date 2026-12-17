@@ -1,0 +1,10 @@
+.venv
+.env
+data
+**/__pycache__
+frontend/node_modules
+.git
+run*.log
+
+.runtime
+app/static
