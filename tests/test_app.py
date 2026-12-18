@@ -117,6 +117,42 @@ class AppTest(unittest.TestCase):
         self.assertEqual(result['properties']['id'], {'type': 'string'})
         self.assertEqual(result['required'], ['id'])
 
+    def test_generation_and_chat_preserve_cyrillic_property_names(self):
+        self.register()
+        generated = self.client.post('/api/schemas/generate', json={
+            'title': 'Заказ',
+            'messages': [
+                'Создай схему объекта заказа',
+                'id: обязательное число\nимя: обязательная строка\nописание: строка\nцена: число',
+            ],
+        })
+        self.assertEqual(generated.status_code, 200, generated.text)
+        snapshot = generated.json()
+        self.assertEqual(snapshot['content']['properties'], {
+            'id': {'type': 'number'},
+            'имя': {'type': 'string'},
+            'описание': {'type': 'string'},
+            'цена': {'type': 'number'},
+        })
+        self.assertEqual(snapshot['content']['required'], ['id', 'имя'])
+
+        edit = '/api/schemas/' + snapshot['id'] + '/edit'
+        for revision, command in enumerate([
+            'Добавь необязательное поле валюта типа string',
+            'Измени тип поля цена на integer',
+            'Удали поле имя',
+        ], start=1):
+            result = self.client.post(edit, json={'base': revision, 'messages': [command]})
+            self.assertEqual(result.status_code, 200, result.text)
+        final = result.json()['content']
+        self.assertEqual(final['properties'], {
+            'id': {'type': 'number'},
+            'описание': {'type': 'string'},
+            'цена': {'type': 'integer'},
+            'валюта': {'type': 'string'},
+        })
+        self.assertEqual(final['required'], ['id'])
+
     def test_manual_validation_restore_history_and_stale_save(self):
         self.register()
         generated = self.generated()

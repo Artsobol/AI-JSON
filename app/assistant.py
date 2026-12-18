@@ -25,8 +25,11 @@ TYPES = {
     'null': r'null',
 }
 TYPE_PATTERN = '|'.join(f'(?:{pattern})' for pattern in TYPES.values())
+FIELD_NAME = r'[^\W\d]\w*'
+# Для кириллических имён требуется разделитель или «тип», чтобы обычный русский текст
+# вроде «схему объекта» не превращался в объявление свойства.
 FIELD = re.compile(
-    rf'\b(?P<name>[A-Za-z_][A-Za-z_0-9]*)\s*'
+    rf'\b(?P<name>{FIELD_NAME}(?=\s*[(:–—-]|\s+типа?\s)|[A-Za-z_][A-Za-z_0-9]*)\s*'
     rf'(?:\(\s*|[:–—-]\s*|\s+)'
     rf'(?:типа\s+|тип\s+)?(?:(?:не)?обязательн\w*\s+)?(?P<type>{TYPE_PATTERN})\b',
     re.IGNORECASE,
@@ -98,7 +101,7 @@ class DemoAssistant:
     def edit(self, text, schema):
         props = schema.get('properties', {})
         required = list(schema.get('required', []))
-        delete = re.search(r'\bудали(?:ть)?\s+(?:поле\s+)?\W*([A-Za-z_]\w*)', text, re.I)
+        delete = re.search(rf'\bудали(?:ть)?\s+(?:поле\s+)?\W*({FIELD_NAME})', text, re.I)
         if delete:
             name = delete[1]
             if name not in props:
@@ -110,8 +113,8 @@ class DemoAssistant:
 
         addition = re.search(r'\bдобав(?:ь|ить|ьте)\b', text, re.I)
         change = re.search(
-            rf'\b(?:измени|поменяй|замени)\s+(?:тип\s+)?(?:поля?\s+)?'
-            rf'[\x60"“«]?([A-Za-z_]\w*)[\x60"”»]?\s+(?:на|тип)\s+(?:тип\s+)?({TYPE_PATTERN})\b',
+            rf'\b(?:измени|поменяй|замени)\s+(?:тип\s+)?(?:пол[ея]\s+)?'
+            rf'[\x60"“«]?({FIELD_NAME})[\x60"”»]?\s+(?:на|тип)\s+(?:тип\s+)?({TYPE_PATTERN})\b',
             text, re.I,
         )
         match = FIELD.search(text) if addition else None
